@@ -1,0 +1,28 @@
+name: Deploy edge agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/edge-agent/**"
+      - "packages/shared/**"
+
+jobs:
+  deploy:
+    name: Deploy to RPi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EDGE_HOST }}
+          username: ${{ secrets.EDGE_USER }}
+          key: ${{ secrets.EDGE_SSH_KEY }}
+          port: ${{ secrets.EDGE_PORT }}
+          script: |
+            cd /opt/indoornav/edge-agent
+            git pull origin main
+            pip install -e "." --quiet
+            sudo systemctl restart indoornav-edge
+            systemctl is-active indoornav-edge

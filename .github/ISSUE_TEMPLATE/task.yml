@@ -1,0 +1,42 @@
+name: Task
+description: Implementation task tied to a phase
+labels: ["type:task"]
+body:
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options:
+        - "Phase 1 — Edge + Mapping"
+        - "Phase 2 — Navigation + Mobile"
+        - "Phase 3 — Accessibility"
+        - "Phase 4 — Multi-building"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - edge-agent
+        - backend
+        - ml-pipeline
+        - admin-dashboard
+        - mobile-app
+        - infra
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What needs to be done
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: "- [ ] criterion one\n- [ ] criterion two"
+    validations:
+      required: true

@@ -1,0 +1,41 @@
+name: Feature request
+description: New capability or improvement
+labels: ["type:feature"]
+body:
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options:
+        - "Phase 1 — Edge + Mapping"
+        - "Phase 2 — Navigation + Mobile"
+        - "Phase 3 — Accessibility"
+        - "Phase 4 — Multi-building"
+        - "Backlog"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - edge-agent
+        - backend
+        - ml-pipeline
+        - admin-dashboard
+        - mobile-app
+        - infra
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem this solves
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true

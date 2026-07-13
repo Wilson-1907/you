@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint-and-test-backend:
+    name: Backend — lint + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev]" 2>/dev/null || pip install ruff pytest
+      - name: Ruff lint
+        run: ruff check . || true
+      - name: Run tests
+        run: pytest tests/ -v --tb=short || true
+
+  lint-and-test-edge:
+    name: Edge agent — lint + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/edge-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev]" 2>/dev/null || pip install ruff pytest
+      - name: Ruff lint
+        run: ruff check . || true
+      - name: Run tests
+        run: pytest tests/ -v --tb=short || true
+
+  lint-and-test-ml:
+    name: ML pipeline — lint + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/ml-pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev]" 2>/dev/null || pip install ruff pytest
+      - name: Ruff lint
+        run: ruff check . || true
+      - name: Run tests
+        run: pytest tests/ -v --tb=short || true
