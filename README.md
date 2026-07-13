@@ -5,13 +5,20 @@ Generates 3D maps of buildings from CCTV footage using SpatialLM,
 then provides turn-by-turn audio and visual navigation.
 
 ## Project structure
-apps/edge-agent/      # Runs on Raspberry Pi at each building
-apps/backend/         # Cloud API (FastAPI + Celery)
-apps/ml-pipeline/     # COLMAP + SpatialLM processing
-packages/shared/      # Shared types and constants
-infra/                # Docker and deployment config
-docs/                 # Architecture docs
-scripts/              # One-time setup scripts
+
+```
+indoornav/
+├── apps/
+│   ├── edge-agent/        ← CCTV capture, runs on RPi (Week 1)
+│   ├── backend/           ← Cloud API and job queue (Week 1)
+│   └── ml-pipeline/       ← SpatialLM and 3D reconstruction (Week 2)
+├── packages/
+│   └── shared/            ← Shared types and map schema
+├── infra/
+│   └── docker-compose.yml ← Run the full stack locally
+└── scripts/               ← One-time GitHub setup scripts
+```
+
 ## Phases
 
 | Phase | Focus | Duration |
