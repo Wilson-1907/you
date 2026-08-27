@@ -5,22 +5,29 @@ Start date: **Monday, Aug 31, 2026**. All estimates assume an 8-hour workday.
 
 ## ⚠️ Read this first: the critical-path risk
 
-The original 3-role plan assumed ML and Edge work were done by **different**
-people, running in parallel (ML engineer works against fixture data while the
-edge dev builds camera drivers — cuts real calendar time roughly in half).
+**Phase 1 scope grew** after the positioning/mapping/shop-dashboard rescope
+(see `docs/adr/`): person de-identification, automated redundancy/gap
+detection, a user-photo upload path, and expanded admin map-editing tools
+are now real Phase 1 issues (`scripts/create_issues_phase1_additions.sh`),
+not deferred work. That's **18 dev-days of new scope on top of the original
+46** — 64 dev-days of Phase 1 work total across the team.
 
-With Wilson now offloading **COLMAP integration** (5 dev-days) from Victoria's
-ML track, Victoria's remaining load is **Edge-agent (10 days) + SpatialLM
-inference + room segmentation + OCR labelling (11 days) = 21 dev-days
-(~4.2 weeks)** of sequential coding — she's still the critical path (one
-person can't parallelize against themself), but this is back in line with
-the original ~4-person estimate instead of the worse 26-day version.
+The good news: Wilson absorbing the new ML-adjacent work (de-identification,
+the redundancy dedup model, gap detection) alongside his COLMAP offload keeps
+the critical path close to where it was — **Victoria at 21 dev-days
+(~4.2 weeks)** and **Wilson now at 20 dev-days (~4 weeks)**, effectively two
+parallel ~4-week ML/CV tracks instead of one 5.2-week one. Neither can
+compress further without adding a 6th person.
 
-**Realistic Phase 1 duration with this roster: ~7–9 weeks**, before any
-further hardware surprises. Wilson's COLMAP piece has its own dependency
-though: it needs to start against fixture data (public sample multi-view
-image sets) rather than waiting on Victoria's real edge-agent frames, or the
-offload doesn't actually save calendar time — see Wilson's section below.
+**Realistic Phase 1 duration with this roster: ~8–10 weeks** (up slightly
+from the earlier ~7–9 estimate) — mainly because Wilson's dedup model
+(ADR-007) is genuinely experimental CV work with the same "budget real
+debugging time" caveat COLMAP and SpatialLM already carry, and because
+Arnold's regression scope grew to cover de-identification and redundancy
+correctness, not just the original pipeline. Wilson's COLMAP/de-id pieces
+still need to start against fixture data rather than waiting on Victoria's
+real edge-agent frames, or none of this offload saves calendar time — see
+Wilson's section below.
 
 ## Team roster
 
@@ -67,6 +74,13 @@ provisioning it, see Day 1 setup below):
   doesn't exist yet — Philip creates it as his first task).
 - [ ] **Comms channel** — pick one (Slack/Discord/etc.) and a daily standup
   time everyone can hit.
+- [ ] **Create the rescoped GitHub issues** — run `scripts/create_labels.sh`
+  (adds the new `component:positioning` label), then
+  `scripts/create_issues_phase1_additions.sh` for the new Phase 1 work
+  (de-identification, redundancy dedup, gap detection, photo upload API,
+  map editor tools) and `scripts/create_issues_phase2_additions.sh` for
+  positioning + shop-dashboard Phase 2 work. These are additive — they
+  don't touch or duplicate the original 19 issues from `create_issues.sh`.
 
 ## Shared Day 1 setup (everyone)
 
@@ -155,14 +169,15 @@ whoever handles procurement.
 
 ## Bravon Orwa — Backend
 
-**Total load: ~6 dev-days (~1.2 weeks).** You can start immediately —
+**Total load: ~8 dev-days (~1.6 weeks).** You can start immediately —
 none of your work depends on anyone else's.
 
 | Week | Focus | Issues |
 |---|---|---|
 | 1 | Infra | Set up ruff/pytest/pyproject for all Python apps + CI (docker-compose itself is already in progress via Victoria — coordinate rather than redo it) |
 | 2 | Scan job API | Implement scan job API (`POST /scans`, `GET /scans/{id}`, Celery integration) — needs Victoria's edge-agent scan-trigger contract from her Week 2, so sync with her directly before finalizing the integration |
-| 3+ | Slack — use it | You'll finish well ahead of Victoria/Wilson's ML tracks. Options: help Philip finish the Room Labelling API, support Arnold's integration testing from the backend side, or start early Phase 2 prep (Neo4j schema groundwork). Don't let this slack go to waste given Victoria is the bottleneck — check in with her weekly on whether anything on her plate can be split off. |
+| 3 | User photo upload API | New Phase 1 issue — accepts user-submitted photos alongside the CCTV path, feeding the same S3/pipeline flow (quality validation, rate-limiting) |
+| 4+ | Slack — use it | You'll finish well ahead of Victoria/Wilson's ML tracks. Options: help Philip with the Room Labelling API or map-editor tools, support Arnold's integration testing from the backend side, or start early Phase 2 prep (Neo4j schema groundwork). Don't let this slack go to waste given Victoria/Wilson are the bottleneck — check in weekly on whether anything on their plates can be split off. |
 
 **Onboarding specifics for you:** Day 1, get `apps/backend` running locally
 via docker-compose (backend + db + redis) before touching anything —
@@ -172,24 +187,32 @@ confirms your environment matches CI.
 
 ## Wilson Kinyanjui — Backend + ML
 
-**Total load: ~8 dev-days (~1.6 weeks) minimum**, split across two
-different codebases (`apps/backend`, `apps/ml-pipeline`) — expect more
-context-switching overhead than the single-track people on this team.
+**Total load: ~20 dev-days (~4 weeks)**, split across two different
+codebases (`apps/backend`, `apps/ml-pipeline`) — expect more
+context-switching overhead than the single-track people on this team. You're
+now effectively Victoria's peer on the critical path, not just offloading a
+small piece from her.
 
-Your COLMAP piece is the whole point of splitting Victoria's ML load off
-her — but it only saves calendar time if you **don't wait** for her
-edge-agent output before starting. Prep against fixture data (a public
-sample multi-view image set, e.g. an ETH3D or COLMAP demo dataset) in
-parallel with your schema work, then re-validate against Victoria's real S3
-frames once her Week 3 handoff lands. If you wait for real data first, the
-offload doesn't actually shorten the critical path.
+Your COLMAP + de-identification + dedup pieces are the whole point of
+splitting ML load off Victoria — but it only saves calendar time if you
+**don't wait** for her edge-agent output before starting. Prep against
+fixture data (a public sample multi-view image set, e.g. an ETH3D or COLMAP
+demo dataset) in parallel with your schema work, then re-validate against
+Victoria's real S3 frames once her Week 3 handoff lands. If you wait for
+real data first, the offload doesn't actually shorten the critical path.
+
+Order within your own track matters: **de-identification runs before
+COLMAP** (it's a pre-processing step on frames — see ADR-006), and
+**redundancy dedup + gap detection run after COLMAP** (they operate on its
+point cloud output — see ADR-007).
 
 | Week | Focus | Issues |
 |---|---|---|
 | 1 | Backend | Design PostgreSQL schema (buildings, scans, rooms, maps) via Alembic — also gives you the data model COLMAP's output eventually needs to fit into |
-| 2 | ML, against fixtures | Start COLMAP structure-from-motion integration using sample/fixture frame data, in parallel with Victoria's edge-agent work — don't block on her |
-| 3 | ML, real data | Re-validate COLMAP against Victoria's real S3 frame contract once she confirms it's live (her Week 3); tell Victoria as soon as `.ply` output is stable, since her SpatialLM work (her Week 4) consumes it |
-| 4+ | Support | Available to help Bravon on backend, or pick up Phase 2 prep — coordinate with Arnold on verifying COLMAP output quality against real scan data as it comes in |
+| 2 | ML, against fixtures | Person de-identification step (ADR-006), then start COLMAP integration — both against sample/fixture frame data, in parallel with Victoria's edge-agent work, don't block on her |
+| 3 | ML, real data | Finish COLMAP; re-validate de-id + COLMAP against Victoria's real S3 frame contract once she confirms it's live (her Week 3); tell Victoria as soon as `.ply` output is stable, since her SpatialLM work (her Week 4) consumes it |
+| 4 | ML, dedup | Area-of-convergence detection and point cloud dedup (ADR-007) — the most experimental piece here, budget real debugging time |
+| 5 | ML, gap detection + buffer | Uncaptured area (gap) detection; integration debugging buffer |
 
 **Onboarding specifics for you:** you're the one person straddling two of
 the team's codebases — get both `apps/backend` and `apps/ml-pipeline`
@@ -202,7 +225,7 @@ output against what SpatialLM expects downstream).
 
 ## Philip Otieno — Frontend (React/Next.js) + partial Backend
 
-**Total load: ~11 dev-days (~2.2 weeks).** Note: `apps/admin-dashboard`
+**Total load: ~15 dev-days (~3 weeks).** Note: `apps/admin-dashboard`
 **doesn't exist in the repo yet** — scaffolding a Next.js app there is your
 actual first task, before the floorplan viewer issue.
 
@@ -211,7 +234,8 @@ actual first task, before the floorplan viewer issue.
 | 1 | Scaffold + build against mocks | Create `apps/admin-dashboard` (Next.js, not yet in the monorepo — add its own lint/test setup consistent with the Python apps' pattern); start floorplan viewer UI against a mocked map API response |
 | 2 | Frontend, continue against mocks | Room label editor UI (mock candidate labels + PATCH call); scan trigger UI (mock job status polling) |
 | 3 | Backend slice + docs | Room labelling API (`GET /maps/{id}/rooms`, `PATCH /rooms/{id}/label`) — pairs naturally with your own label editor UI, so you own both ends of this feature; write edge agent RPi setup guide (wiki) |
-| 4 | Integration + docs | Swap mocked APIs for the real backend endpoints (Bravon's scan API, your own room API); document architecture decisions ADR-001–005 |
+| 4 | Map editor tools | New Phase 1 issue: redundancy-merge and gap-review tools on the floorplan viewer (ADR-007) — depends on Bravon's map gap/redundancy API, sync with him before finalizing |
+| 5 | Integration + docs | Swap mocked APIs for the real backend endpoints (Bravon's scan/photo-upload APIs, your own room API); document architecture decisions (the ADRs already exist under `docs/adr/` — review and note anything that's drifted since implementation) |
 
 **Onboarding specifics for you:** you're listed for both frontend and
 backend — the Room Labelling API pairing above is deliberate so you're not
@@ -231,14 +255,22 @@ single-issue acceptance-criteria checklist won't surface (e.g. does the
 frame format Victoria's edge-agent uploads actually match what Wilson's
 COLMAP wrapper and Victoria's own SpatialLM step expect weeks later?).
 
+Two new things specifically to verify hard, since they didn't exist in the
+original scope: **de-identification actually works** (people genuinely
+unidentifiable in output frames, not just blurred-looking to a casual
+glance) and **redundancy dedup doesn't silently delete real geometry**
+along with duplicated geometry — both are the kind of failure that looks
+fine in a demo and only shows up on a real multi-camera building scan.
+
 | Week | Focus |
 |---|---|
-| 1 | Write the Phase 1 test plan: one section per component (edge-agent, ml-pipeline, backend, admin-dashboard), covering each issue's acceptance criteria plus the cross-component contracts (frame format, S3 paths, API payloads). Get sign-off from all devs that you've read their issues correctly. |
+| 1 | Write the Phase 1 test plan: one section per component (edge-agent, ml-pipeline — including de-id/dedup/gap-detection, backend, admin-dashboard), covering each issue's acceptance criteria plus the cross-component contracts (frame format, S3 paths, API payloads). Get sign-off from all devs that you've read their issues correctly. |
 | 2–3 | As Victoria's edge-agent work lands (Week 2–3), verify against real or mocked hardware: driver auth, frame capture, scan trigger endpoint, S3 upload. File issues for gaps rather than fixing them yourself. |
-| 3–4 | As Wilson's COLMAP output and Bravon's backend API land, verify: point-cloud quality against fixture vs. real data, schema integrity, scan job lifecycle (pending → running → complete/failed), Celery integration end-to-end. |
-| 4–5 | As Philip's frontend lands, do UI/UX pass against the real backend: floorplan viewer, label editor, scan trigger UI polling and error states. |
+| 3–4 | As Wilson's de-identification + COLMAP output and Bravon's backend/photo-upload APIs land, verify: people genuinely unidentifiable post de-id, point-cloud quality against fixture vs. real data, schema integrity, scan job lifecycle (pending → running → complete/failed), Celery integration end-to-end. |
+| 4–5 | As Philip's frontend and map-editor tools land, do UI/UX pass against the real backend: floorplan viewer, label editor, scan trigger UI polling/error states, gap-review and redundancy-merge tools. |
+| 5 | As Wilson's dedup + gap-detection land, verify redundancy removal doesn't delete real geometry and gap flags match actual uncaptured areas (deliberately leave a spot unscanned in a test building and confirm it's flagged). |
 | 5–6 | As Victoria's SpatialLM/segmentation/OCR work lands (the remaining long pole), this is your heaviest stretch: SpatialLM parsing correctness, room segmentation edge cases (the issue itself calls out "handle open wall segments gracefully" — verify that explicitly), OCR labelling confidence scores. |
-| 6–8 | Full end-to-end regression: trigger a real scan from the admin dashboard → confirm it flows through edge capture → S3 → COLMAP (Wilson) → SpatialLM (Victoria) → room segmentation → labelling API (Bravon/Philip) → back to the dashboard. This is the actual Phase 1 sign-off gate — don't let it get skipped because individual issues passed their own acceptance criteria. |
+| 6–8 | Full end-to-end regression: trigger a real scan from the admin dashboard → confirm it flows through edge capture → S3 → de-identification → COLMAP → redundancy/gap detection (Wilson) → SpatialLM (Victoria) → room segmentation → labelling/gap-review APIs (Bravon/Philip) → back to the dashboard. This is the actual Phase 1 sign-off gate — don't let it get skipped because individual issues passed their own acceptance criteria. |
 
 **Onboarding specifics for you:** you'll be blocked from doing anything
 meaningful in Week 1 beyond planning, since nothing's built yet — that's
