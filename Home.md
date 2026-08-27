@@ -1,7 +1,16 @@
 # IndoorNav — Project Wiki
 
-Indoor navigation platform for sighted and visually impaired users.
-Generates 3D maps from CCTV footage using SpatialLM.
+Indoor navigation platform for sighted and visually impaired users in
+large buildings. Generates 3D maps from CCTV footage *and*
+user-submitted photos using SpatialLM, locates users indoors via GPS +
+RPi WiFi floor markers, and includes a shop-owner deals dashboard for
+mall tenants.
+
+**Scope changed significantly from the original plan below** — see
+[docs/adr/](../blob/main/docs/adr/) in the repo for the full, current
+set of architecture decisions. The decisions list on this page is kept
+for history; ADR-004 in the repo supersedes the positioning decision
+below.
 
 ## Quick links
 
@@ -28,12 +37,23 @@ Generates 3D maps from CCTV footage using SpatialLM.
 
 | Person | Role |
 |--------|------|
-| @YOUR_GITHUB_USERNAME | Lead engineer |
+| Victoria Mwaura | ML Engineer + Edge Dev |
+| Wilson Kinyanjui | Backend + ML |
+| Philip Otieno | Frontend (React/Next.js) + partial Backend |
+| Bravon Orwa | Backend |
+| Arnold Thiong'o | QA |
 
 ## Decisions made so far
 
-- **Monorepo** — single GitHub repo, separate deployments per component
-- **SpatialLM-Llama-1B** — best quality/size trade-off for indoor scene understanding
-- **COLMAP + MASt3R-SLAM** — SfM reconstruction from CCTV frames
-- **QR codes + WiFi fingerprinting** — layered positioning, no BLE beacon dependency at pilot stage
-- **Neo4j** — graph database for room-to-room navigation (Phase 2)
+See [docs/adr/](../blob/main/docs/adr/) in the repo for full context on
+each of these — this list is a quick index, not the source of truth.
+
+- **Monorepo** — single GitHub repo, separate deployments per component (ADR-001)
+- **SpatialLM-Llama-1B** — best quality/size trade-off for indoor scene understanding (ADR-002)
+- **COLMAP** — SfM reconstruction from CCTV *and* user-submitted photo frames (ADR-003)
+- **GPS + WiFi RSSI trilateration via RPi floor markers** — indoor positioning, reliable for floor detection, not for step-level precision (ADR-004, supersedes the original QR + WiFi fingerprinting decision)
+- **Neo4j** — graph database for room-to-room navigation (Phase 2) (ADR-005)
+- **Person de-identification** — blur/remove people from every frame before reconstruction, for both privacy and reconstruction quality (ADR-006)
+- **Automated redundancy + gap detection** — dedicated Phase 1 model to clean up overlapping camera views and flag uncaptured areas (ADR-007)
+- **Shop-owner dashboard** — built into the existing admin Next.js app, admin-invited onboarding, not a separate app (ADR-008)
+- **Structured deals data model** — discount/category/dates as real fields, not free text (ADR-009)
