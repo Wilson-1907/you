@@ -9,12 +9,12 @@ Closes #
 ## Phase / component
 
 - Phase: <!-- 1 / 2 / 3 / 4 -->
-- Component: <!-- edge-agent / backend / ml-pipeline / admin-dashboard / mobile-app -->
+- Component: <!-- edge-agent / backend / ml-pipeline / infra / docs -->
 
 ## Changes
 
-- 
-- 
+-
+-
 
 ## How to test
 
