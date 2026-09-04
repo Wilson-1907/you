@@ -1,5 +1,5 @@
 from typing import Any
-from sqlalchemy import String, Boolean
+from sqlalchemy import String, Boolean, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from geoalchemy2 import Geometry
 
@@ -24,4 +24,26 @@ class Building(Base):
         server_default="true",
         nullable=False,
         comment="Determines global view access"
+    )
+
+class BuildingAccess(Base):
+    __tablename__ = "building_access"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    
+    building_id: Mapped[int] = mapped_column(
+        ForeignKey("buildings.id", ondelete="CASCADE"), 
+        nullable=False
+    )
+    
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        comment="FK to users table (Identity Layer)"
+    )
+    
+    role: Mapped[str] = mapped_column(
+        String, 
+        nullable=False, 
+        comment="admin, editor, viewer (for private buildings)"
     )
