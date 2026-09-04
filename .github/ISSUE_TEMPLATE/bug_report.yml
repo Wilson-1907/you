@@ -10,8 +10,6 @@ body:
         - edge-agent
         - backend
         - ml-pipeline
-        - admin-dashboard
-        - mobile-app
     validations:
       required: true
   - type: textarea

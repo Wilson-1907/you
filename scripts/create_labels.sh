@@ -35,6 +35,7 @@ gh label create "component:backend"         --color "534AB7" --repo "$REPO" --fo
 gh label create "component:ml-pipeline"     --color "534AB7" --repo "$REPO" --force
 gh label create "component:admin-dashboard" --color "993C1D" --repo "$REPO" --force
 gh label create "component:mobile-app"      --color "185FA5" --repo "$REPO" --force
+gh label create "component:positioning"     --color "B5461C" --repo "$REPO" --force
 gh label create "component:infra"           --color "5F5E5A" --repo "$REPO" --force
 
 echo "All labels created."
