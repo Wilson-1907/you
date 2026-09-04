@@ -127,3 +127,46 @@ class Node(Base):
             name="chk_nodes_access_level"
         ),
     )
+
+class Edge(Base):
+    __tablename__ = "edges"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    
+    # The two dots being connected
+    source_node_id: Mapped[int] = mapped_column(
+        ForeignKey("nodes.id", ondelete="CASCADE"), 
+        nullable=False
+    )
+    target_node_id: Mapped[int] = mapped_column(
+        ForeignKey("nodes.id", ondelete="CASCADE"), 
+        nullable=False
+    )
+    
+    # pgRouting needs a mathematical cost. 
+    # Usually this is the physical length calculated using the floor's scale_ppm
+    weight: Mapped[float] = mapped_column(
+        Float, 
+        nullable=False,
+        comment="Distance/cost for the pgRouting algorithm"
+    )
+    
+    path_type: Mapped[str] = mapped_column(
+        String, 
+        nullable=False,
+        comment="flat, stairs, elevator, escalator, ramp"
+    )
+    
+    is_accessible: Mapped[bool] = mapped_column(
+        Boolean, 
+        default=True, 
+        server_default="true",
+        comment="Filters out stairs/escalators during wheelchair/stroller routing"
+    )
+    
+    __table_args__ = (
+        CheckConstraint(
+            "path_type IN ('flat', 'stairs', 'elevator', 'escalator', 'ramp')",
+            name="chk_edges_path_type"
+        ),
+    )
