@@ -97,14 +97,24 @@ Handles stateless, cross-platform JWT token rotation and provider linking (`goog
 
 ### `shops`
 
-| Column                     | Type    | Notes                                              |
-| -------------------------- | ------- | -------------------------------------------------- |
-| `id`                       | integer | Primary Key                                        |
-| `building_id`              | integer | FK -> `buildings.id` (Denormalized for read speed) |
-| `node_id`                  | integer | FK -> `nodes.id` (Physical destination bridge)     |
-| `name`                     | varchar | -                                                  |
-| `category`                 | varchar | e.g., Electronics, Cafe                            |
-| `description` / `logo_url` | varchar | UI Display Data                                    |
+| Column                     | Type        | Notes                                              |
+| -------------------------- | ----------- | -------------------------------------------------- |
+| `id`                       | integer     | Primary Key                                        |
+| `building_id`              | integer     | FK -> `buildings.id` (Denormalized for read speed) |
+| `node_id`                  | integer     | FK -> `nodes.id` (Physical destination bridge)     |
+| `name`                     | varchar     | -                                                  |
+| `category`                 | varchar     | e.g., Electronics, Cafe                            |
+| `description` / `logo_url` | varchar     | UI Display Data                                    |
+| `search_embedding`         | vector(768) | **pgvector** column for AI semantic search         |
+
+### `tags` & `shop_tags` (Search Discovery)
+
+| Table       | Column    | Type    | Notes                                                    |
+| ----------- | --------- | ------- | -------------------------------------------------------- |
+| `tags`      | `id`      | integer | Primary Key                                              |
+| `tags`      | `name`    | varchar | Unique global dictionary keyword (e.g., "coffee", "atm") |
+| `shop_tags` | `shop_id` | integer | FK -> `shops.id` (Part of Composite PK)                  |
+| `shop_tags` | `tag_id`  | integer | FK -> `tags.id` (Part of Composite PK)                   |
 
 ### `shop_hours` & `shop_hours_exceptions`
 
