@@ -1,5 +1,7 @@
-from sqlalchemy import String, Boolean, Float, Integer, ForeignKey, Index
+from sqlalchemy import String, Boolean, Float, Integer, ForeignKey, Index, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
+from geoalchemy2 import Geometry
 
 from src.database.base import Base
 
@@ -58,5 +60,70 @@ class Floor(Base):
             "building_id",
             postgresql_where=(is_default == True),
             unique=True
+        ),
+    )
+
+class Node(Base):
+    __tablename__ = "nodes"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    
+    floor_id: Mapped[int] = mapped_column(
+        ForeignKey("floors.id", ondelete="CASCADE"), 
+        nullable=False
+    )
+    
+    # SRID 0 means these are raw pixel coordinates (x, y) on the floorplan image
+    geom: Mapped[Any] = mapped_column(
+        Geometry(geometry_type="POINT", srid=0),
+        nullable=False,
+        comment="SRID 0 - Literal pixel coordinates on this specific floor image"
+    )
+    
+    # The UI / Text Label
+    label: Mapped[str | None] = mapped_column(
+        String, 
+        nullable=True, 
+        comment="Human-readable text for non-shop nodes (e.g., Men's Restroom, Exit A)"
+    )
+    
+    node_type: Mapped[str] = mapped_column(String, nullable=False)
+    access_level: Mapped[str] = mapped_column(
+        String, 
+        default="public", 
+        server_default="public", 
+        nullable=False
+    )
+    
+    # Booleans
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, 
+        default=True, 
+        server_default="true", 
+        comment="Toggle false if a node is temporarily closed"
+    )
+    is_accessible: Mapped[bool] = mapped_column(
+        Boolean, 
+        default=True, 
+        server_default="true", 
+        comment="False for revolving doors, turnstiles, tight gates"
+    )
+    
+    # Grouping for stairs/elevators
+    transition_group: Mapped[str | None] = mapped_column(
+        String, 
+        nullable=True, 
+        comment='e.g., "Elevator Bank A" - groups vertical nodes together for UI text'
+    )
+
+    # Database-level typo safety
+    __table_args__ = (
+        CheckConstraint(
+            "node_type IN ('destination', 'intersection', 'transition', 'waypoint')",
+            name="chk_nodes_type"
+        ),
+        CheckConstraint(
+            "access_level IN ('public', 'staff', 'post_security', 'guest')",
+            name="chk_nodes_access_level"
         ),
     )
