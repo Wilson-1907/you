@@ -24,7 +24,7 @@ See [docs/adr/](docs/adr/) for the full set of architecture decisions. Several d
 
 ## Local Development (Backend)
 
-The `apps/backend/` service uses `pipenv` for deterministic dependency management. It requires **Python 3.11**.
+The `apps/backend/` service uses `pipenv` for deterministic dependency management. It requires **Python 3.12**.
 
 To spin up the local development environment:
 
