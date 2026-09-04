@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "6dd6e7d49bb86480b6dbffddf3fbef6dc5a1b0021653df1bc89c8ae5e13b0eae"
+            "sha256": "985d568676eb8fe3864999a9412eba2ff4c0f4618df07cf9d6e247c9e72729db"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -44,11 +44,11 @@
         },
         "anyio": {
             "hashes": [
-                "sha256:9f505dda5ac9f0c8309b5e8bd445a8c2bf7246f3ce950121e45ea15bc41d1494",
-                "sha256:cfa139f3ed1a23ee8f88a145ddb5ac7605b8bbfd8592baacd7ce3d8bb4313c7f"
+                "sha256:7ecd9937369ffce8bba0b5ccb9b3a9507b101b0ed50256aecfbab27e6c2acb99",
+                "sha256:b5c620ed540725e2579c31b17bb995b3bf02c9281c9cace04c7d186380bab85e"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==4.14.2"
+            "version": "==4.15.0"
         },
         "asyncpg": {
             "hashes": [
@@ -351,6 +351,15 @@
             ],
             "markers": "python_version >= '3.9'",
             "version": "==26.3"
+        },
+        "pgvector": {
+            "hashes": [
+                "sha256:07a9dcf735696879406983afc6eba9a787cef7c0cf6c367ca1a5779f036dee74",
+                "sha256:fedc9800894e6da2be51358d7b7c574bf34f247ca741a5a09513622135f5964f"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.10'",
+            "version": "==0.5.0"
         },
         "psycopg2-binary": {
             "hashes": [

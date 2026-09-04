@@ -12,6 +12,7 @@ geoalchemy2 = "*"
 asyncpg = "*"
 psycopg2-binary = "*"
 alembic = "*"
+pgvector = "*"
 
 [dev-packages]
 
