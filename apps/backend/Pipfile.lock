@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "985d568676eb8fe3864999a9412eba2ff4c0f4618df07cf9d6e247c9e72729db"
+            "sha256": "14d262b7b910ff7da272c9fb73434853225fc2f56e5d5018afe230100525bbbe"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -19,12 +19,12 @@
     "default": {
         "alembic": {
             "hashes": [
-                "sha256:b39018cb3d9413a19cbd54cf3c02ad33998641f0538eb77413a488a21c3e14be",
-                "sha256:e0fca0518118c78acc493e31bcb5402f190057aaf6df8b5b95ce94c4789cf648"
+                "sha256:297950a8a91f6770eb82bfbce9bea55c728b90a5386c6e81430191a319d138b0",
+                "sha256:32d553dcd577e6fe5c3c63e91468526d35e4dcecafe865d7db4e9b328fa93cb2"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==1.19.1"
+            "version": "==1.19.2"
         },
         "annotated-doc": {
             "hashes": [
@@ -44,11 +44,11 @@
         },
         "anyio": {
             "hashes": [
-                "sha256:7ecd9937369ffce8bba0b5ccb9b3a9507b101b0ed50256aecfbab27e6c2acb99",
-                "sha256:b5c620ed540725e2579c31b17bb995b3bf02c9281c9cace04c7d186380bab85e"
+                "sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101",
+                "sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==4.15.0"
+            "version": "==4.15.1"
         },
         "asyncpg": {
             "hashes": [
@@ -583,6 +583,7 @@
                 "sha256:904552145e8bfed22162c09dab1c2b9b54fefa7b23ba780f4f26ca0316b0f0d9",
                 "sha256:a20a594dabeaa385725aa239d5244871c143ecb356add8a20fcf23773a6c3a35"
             ],
+            "index": "pypi",
             "markers": "python_version >= '3.10'",
             "version": "==1.2.3"
         },
