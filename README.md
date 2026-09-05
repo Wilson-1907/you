@@ -30,11 +30,49 @@ To spin up the local development environment:
 
 ```bash
 cd apps/backend
+cp .env.example .env
 pipenv install --dev
 pipenv shell
 ```
 
 Once inside the `pipenv shell`, you will have access to all CLI tools like `uvicorn`, `alembic`, `pytest`, and `ruff`.
+
+## Database Setup & Migrations
+
+This project uses PostgreSQL with **PostGIS** and **pgvector** extensions.
+
+### 1. Initial Setup
+
+Alembic cannot create the database itself. You must create it manually in PostgreSQL before running migrations:
+
+```bash
+sudo -i -u postgres psql
+CREATE DATABASE indoor_nav_db OWNER indoornav;
+```
+
+### 2. Environment Variables (.env)
+
+When setting `DATABASE_URL` in your copied `.env` file, **do not** use angle brackets (`< >`). If your password contains a `%` sign, it is handled safely by our `env.py` configuration, but avoid using unescaped URL-encoded strings directly in the `.env` file to prevent `configparser` crashes.
+
+```env
+# Correct format:
+DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/indoor_nav_db
+```
+
+### 3. Running Migrations (CRITICAL: GeoAlchemy2 Quirks)
+
+To apply the current schema:
+
+```bash
+alembic upgrade head
+```
+
+**⚠️ Autogenerate Warning for Future Migrations:**
+When running `alembic revision --autogenerate`, you **must** manually inspect the generated file before upgrading:
+
+1. **Spatial Indexes:** GeoAlchemy2 automatically generates GiST indexes for `Geometry` columns. Alembic will try to explicitly create them again, causing a `DuplicateTableError`. Delete the redundant `op.create_index()` calls for spatial columns.
+2. **spatial_ref_sys:** Alembic will attempt to drop the internal `spatial_ref_sys` table. You must delete `op.drop_table('spatial_ref_sys')` from the upgrade script.
+3. **Custom Triggers:** If you add a new table with an `updated_at` column, you must manually append the `set_updated_at()` trigger execution to the upgrade/downgrade scripts.
 
 ## Phases
 
