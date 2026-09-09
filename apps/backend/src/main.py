@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.core.config import settings
 from src.core.exceptions import setup_exception_handlers
 
+from src.identity.router import router as identity_router
+
 # 1. App Initialization
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -48,3 +50,4 @@ api_router = APIRouter(prefix=settings.API_V1_STR)
 # api_router.include_router(identity_router, prefix="/identity", tags=["Identity"])
 
 app.include_router(api_router)
+api_router.include_router(identity_router)
