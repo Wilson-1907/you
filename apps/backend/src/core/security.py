@@ -1,24 +1,27 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
+import bcrypt
 from jose import jwt, JWTError
-from passlib.context import CryptContext
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 
 from src.core.config import settings
 from src.core.exceptions import Unauthorized, PermissionDenied
 
-# 1. Password Cryptography
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-# 2. Token Extractor (The URL must match the login endpoint we will build later)
+# 1. Token Extractor
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 
+# 2. Password Cryptography (Native bcrypt)
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(
+        plain_password.encode('utf-8'), 
+        hashed_password.encode('utf-8')
+    )
 
 def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+    return hashed.decode('utf-8')
 
 # 3. JWT Lifecycle Engine
 def create_access_token(subject: str | int, role: str) -> str:
@@ -41,7 +44,6 @@ def get_current_token_payload(token: str = Depends(oauth2_scheme)) -> Dict[str, 
     """
     try:
         payload = jwt.decode(token, settings.SECRET_KEY.get_secret_value(), algorithms=[settings.ALGORITHM])
-        # Remove the strict ': str' hint so Pylance stops complaining about potential None values
         user_id = payload.get("sub")
         role = payload.get("role")
         

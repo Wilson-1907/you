@@ -14,9 +14,10 @@ psycopg2-binary = "*"
 alembic = "*"
 pgvector = "*"
 python-dotenv = "*"
-passlib = {extras = ["bcrypt"], version = "*"}
 python-jose = {extras = ["cryptography"], version = "*"}
 python-multipart = "*"
+pydantic = {extras = ["email"], version = "*"}
+bcrypt = "*"
 
 [dev-packages]
 
