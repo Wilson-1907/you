@@ -16,7 +16,7 @@ class IdentityRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def create_user(self, email: str, password_hash: str, role: str = "normal_user") -> User:
+    async def create_user(self, email: str, password_hash: str | None, role: str = "normal_user") -> User:
         new_user = User(
             email=email, 
             password_hash=password_hash, 
