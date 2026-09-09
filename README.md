@@ -37,6 +37,21 @@ pipenv shell
 
 Once inside the `pipenv shell`, you will have access to all CLI tools like `uvicorn`, `alembic`, `pytest`, and `ruff`.
 
+## Running the Server
+
+Once your environment is set up and the database is configured, you can start the FastAPI development server:
+
+```bash
+cd apps/backend
+pipenv run uvicorn src.main:app --reload
+```
+
+The API will be available at:
+
+- **Health Check:** [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+- **Swagger UI (Interactive Docs):** [http://127.0.0.1:8000/api/v1/docs](http://127.0.0.1:8000/api/v1/docs)
+- **OpenAPI Schema:** [http://127.0.0.1:8000/api/v1/openapi.json](http://127.0.0.1:8000/api/v1/openapi.json)
+
 ## Database Setup & Migrations
 
 This project uses PostgreSQL with **PostGIS** and **pgvector** extensions.
