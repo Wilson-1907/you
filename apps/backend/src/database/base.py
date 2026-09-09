@@ -29,5 +29,11 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
         try:
             yield session
+            # If the route finishes without raising an error, commit the transaction to disk
+            await session.commit()
+        except Exception:
+            # If any exception is raised (e.g., our custom BadRequest), roll it back
+            await session.rollback()
+            raise
         finally:
             await session.close()
