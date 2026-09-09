@@ -66,3 +66,27 @@ class IdentityRepository:
         )
         await self.session.execute(stmt)
         await self.session.flush()
+
+    async def get_user_by_oauth(self, provider: str, provider_account_id: str) -> User | None:
+        """Finds a user based on their Google/Apple ID."""
+        stmt = (
+            select(User)
+            .join(OAuthAccount, User.id == OAuthAccount.user_id)
+            .where(
+                OAuthAccount.provider == provider,
+                OAuthAccount.provider_account_id == provider_account_id
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def link_oauth_account(self, user_id: int, provider: str, provider_account_id: str) -> OAuthAccount:
+        """Links a Google/Apple account to an existing user."""
+        new_oauth = OAuthAccount(
+            user_id=user_id,
+            provider=provider,
+            provider_account_id=provider_account_id
+        )
+        self.session.add(new_oauth)
+        await self.session.flush()
+        return new_oauth
