@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     # Base configuration
     PROJECT_NAME: str = "IndoorNav Core"
     ENVIRONMENT: str = "development"
+    API_V1_STR: str = "/api/v1"
     
     # Security (ADR-013)
     SECRET_KEY: SecretStr
@@ -25,4 +26,4 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-settings = Settings()
+settings = Settings() # type: ignore
