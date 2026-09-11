@@ -26,6 +26,7 @@ class BuildingRepository:
         return await self.get_by_id(session, db_obj.id)
         
     async def get_by_id(self, session: AsyncSession, building_id: int):
+        """Raw fetch for internal service use only. Bypasses visibility rules."""
         stmt = select(
             Building.id,
             Building.name,
@@ -35,16 +36,30 @@ class BuildingRepository:
         
         result = await session.execute(stmt)
         return result.mappings().first()
-        
-    async def get_all(self, session: AsyncSession) -> Sequence:
-        stmt = select(
+
+    async def get_visible_by_id(self, session: AsyncSession, building_id: int, user_id: int, is_super_admin: bool):
+        """API-facing fetch. Enforces ADR-023 visibility at the database engine level."""
+        base_stmt = select(
             Building.id,
             Building.name,
             Building.is_public,
             func.ST_AsGeoJSON(Building.boundary_geom).label("boundary_geom")
-        )
+        ).where(Building.id == building_id)
+        
+        if is_super_admin:
+            stmt = base_stmt
+        else:
+            # Join the access table ONLY for this specific user
+            stmt = base_stmt.outerjoin(
+                BuildingAccess, 
+                (Building.id == BuildingAccess.building_id) & (BuildingAccess.user_id == user_id)
+            ).where(
+                (Building.is_public == True) | 
+                (BuildingAccess.user_id.is_not(None))
+            )
+            
         result = await session.execute(stmt)
-        return result.mappings().all()
+        return result.mappings().first()
         
     async def update(self, session: AsyncSession, building_id: int, obj_in: BuildingUpdate):
         update_data = obj_in.model_dump(exclude_unset=True)
@@ -156,7 +171,3 @@ class AccessPointRepository:
         
         result = await session.execute(stmt)
         return result.mappings().all()
-
-building_repo = BuildingRepository()
-building_access_repo = BuildingAccessRepository()
-access_point_repo = AccessPointRepository()

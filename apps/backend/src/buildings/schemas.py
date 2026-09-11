@@ -22,7 +22,6 @@ class BuildingUpdate(BaseModel):
 
 class BuildingOut(BuildingBase):
     id: int
-    # Json[Any] tells Pydantic to parse the ST_AsGeoJSON string back into a dict
     boundary_geom: Optional[Json[Any]] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -43,6 +42,22 @@ class BuildingAccessOut(BaseModel):
     role: Literal["admin", "editor", "viewer"]
 
     model_config = ConfigDict(from_attributes=True)
+
+class BuildingStaffOut(BaseModel):
+    id: int
+    building_id: int
+    user_id: int
+    role: Literal["admin", "editor", "viewer"]
+    email: EmailStr
+
+    model_config = ConfigDict(from_attributes=True)
+
+class BuildingStaffAdd(BaseModel):
+    email: EmailStr
+    role: Literal["admin", "editor", "viewer"] = Field(
+        ..., 
+        description="The permission level to grant the user for this building."
+    )
 
 
 # ==========================================
@@ -74,11 +89,3 @@ class AccessPointOut(AccessPointBase):
     geom: Json[Any]
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class BuildingStaffAdd(BaseModel):
-    email: EmailStr
-    role: Literal["admin", "editor", "viewer"] = Field(
-        ..., 
-        description="The permission level to grant the user for this building."
-    )

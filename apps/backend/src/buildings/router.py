@@ -8,9 +8,8 @@ from src.identity.repository import IdentityRepository
 from src.buildings.repository import BuildingRepository, BuildingAccessRepository, AccessPointRepository
 from src.buildings.schemas import (
     BuildingCreate, BuildingOut, 
-    BuildingAccessOut,
-    AccessPointCreate, AccessPointOut,
-    BuildingStaffAdd
+    BuildingAccessOut, BuildingStaffOut, BuildingStaffAdd,
+    AccessPointCreate, AccessPointOut
 )
 from src.buildings.service import BuildingsService
 
@@ -84,7 +83,7 @@ async def add_building_staff(
         current_user_role=token_payload["role"]
     )
 
-@router.get("/{building_id}/staff")
+@router.get("/{building_id}/staff", response_model=List[BuildingStaffOut])
 async def list_building_staff(
     building_id: int,
     token_payload: Dict[str, Any] = Depends(get_current_token_payload),

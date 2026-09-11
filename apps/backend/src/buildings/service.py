@@ -23,15 +23,15 @@ class BuildingsService:
 
     async def _check_permission(self, building_id: int, user_id: int, user_role: str, allowed_roles: list[str]) -> None:
         """
-        Gatekeeper for domain-level access.
-        Global super_admins bypass all checks. Otherwise, checks the junction table.
+        Gatekeeper for domain-level modification access.
+        Assumes visibility (ADR-023) has ALREADY been verified by get_building().
         """
         if user_role == "super_admin":
             return
             
         domain_role = await self.access_repo.get_user_role(self.session, building_id, user_id)
         if not domain_role:
-            raise PermissionDenied(message="You do not have access to this building.")
+            raise PermissionDenied(message="You do not have permission to modify this building.")
             
         if domain_role not in allowed_roles:
             raise PermissionDenied(message=f"Requires one of {allowed_roles} roles. Your role: {domain_role}.")
@@ -43,6 +43,25 @@ class BuildingsService:
             
         return await self.building_repo.create(self.session, obj_in)
 
+    async def list_visible_buildings(self, current_user_id: int, current_user_role: str):
+        is_super = current_user_role == "super_admin"
+        return await self.building_repo.get_visible(self.session, current_user_id, is_super)
+
+    async def get_building(self, building_id: int, current_user_id: int, current_user_role: str):
+        """
+        Fetches building using optimized DB-level visibility check.
+        Returns 404 if building doesn't exist OR if it's private and user lacks access.
+        """
+        is_super = current_user_role == "super_admin"
+        building = await self.building_repo.get_visible_by_id(
+            self.session, building_id, current_user_id, is_super
+        )
+        
+        if not building:
+            raise ResourceNotFound(message="Building not found.")
+            
+        return building
+
     async def add_staff(
         self, 
         building_id: int, 
@@ -51,7 +70,9 @@ class BuildingsService:
         current_user_id: int, 
         current_user_role: str
     ):
-        """Exact-match email lookup to provision staff without exposing the user list."""
+        # 1. Enforce ADR-023 Zero-Knowledge Visibility first
+        await self.get_building(building_id, current_user_id, current_user_role)
+        # 2. Enforce modification permissions
         await self._check_permission(building_id, current_user_id, current_user_role, ["admin"])
 
         user_to_add = await self.identity_repo.get_user_by_email(email)
@@ -65,6 +86,13 @@ class BuildingsService:
         access_in = BuildingAccessCreate(user_id=user_to_add.id, role=role)
         return await self.access_repo.grant_access(self.session, building_id, access_in)
 
+    async def list_staff(self, building_id: int, current_user_id: int, current_user_role: str):
+        # Enforce ADR-023 Zero-Knowledge Visibility first
+        await self.get_building(building_id, current_user_id, current_user_role)
+        await self._check_permission(building_id, current_user_id, current_user_role, ["admin"])
+        
+        return await self.access_repo.get_building_staff(self.session, building_id)
+
     async def create_access_point(
         self, 
         building_id: int, 
@@ -72,38 +100,13 @@ class BuildingsService:
         current_user_id: int, 
         current_user_role: str
     ):
-        """Map anchors can be added by the building admin or their editors."""
+        # Enforce ADR-023 Zero-Knowledge Visibility first
+        await self.get_building(building_id, current_user_id, current_user_role)
         await self._check_permission(building_id, current_user_id, current_user_role, ["admin", "editor"])
         
-        building = await self.building_repo.get_by_id(self.session, building_id)
-        if not building:
-            raise ResourceNotFound(message="Building not found.")
-            
         return await self.ap_repo.create(self.session, building_id, obj_in)
 
-    async def list_visible_buildings(self, current_user_id: int, current_user_role: str):
-        is_super = current_user_role == "super_admin"
-        return await self.building_repo.get_visible(self.session, current_user_id, is_super)
-
-    async def get_building(self, building_id: int, current_user_id: int, current_user_role: str):
-        building = await self.building_repo.get_by_id(self.session, building_id)
-        if not building:
-            raise ResourceNotFound(message="Building not found.")
-            
-        # Ocult private buildings to unauthorized users
-        if not building["is_public"] and current_user_role != "super_admin":
-            domain_role = await self.access_repo.get_user_role(self.session, building_id, current_user_id)
-            if not domain_role:
-                # Return 404 instead of 403 to prevent confirming the private building exists
-                raise ResourceNotFound(message="Building not found.")
-                
-        return building
-
-    async def list_staff(self, building_id: int, current_user_id: int, current_user_role: str):
-        await self._check_permission(building_id, current_user_id, current_user_role, ["admin"])
-        return await self.access_repo.get_building_staff(self.session, building_id)
-
     async def list_access_points(self, building_id: int, current_user_id: int, current_user_role: str):
-        # We must verify the user is allowed to "see" the building first
+        # Enforce ADR-023 Zero-Knowledge Visibility first
         await self.get_building(building_id, current_user_id, current_user_role)
         return await self.ap_repo.get_by_building(self.session, building_id)
