@@ -1,5 +1,5 @@
 from typing import Any, Dict, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field, Json
+from pydantic import BaseModel, ConfigDict, Field, Json, EmailStr
 
 # ==========================================
 # 1. Building Schemas
@@ -74,3 +74,11 @@ class AccessPointOut(AccessPointBase):
     geom: Json[Any]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class BuildingStaffAdd(BaseModel):
+    email: EmailStr
+    role: Literal["admin", "editor", "viewer"] = Field(
+        ..., 
+        description="The permission level to grant the user for this building."
+    )

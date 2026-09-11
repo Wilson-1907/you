@@ -80,3 +80,30 @@ class BuildingsService:
             raise ResourceNotFound(message="Building not found.")
             
         return await self.ap_repo.create(self.session, building_id, obj_in)
+
+    async def list_visible_buildings(self, current_user_id: int, current_user_role: str):
+        is_super = current_user_role == "super_admin"
+        return await self.building_repo.get_visible(self.session, current_user_id, is_super)
+
+    async def get_building(self, building_id: int, current_user_id: int, current_user_role: str):
+        building = await self.building_repo.get_by_id(self.session, building_id)
+        if not building:
+            raise ResourceNotFound(message="Building not found.")
+            
+        # Ocult private buildings to unauthorized users
+        if not building["is_public"] and current_user_role != "super_admin":
+            domain_role = await self.access_repo.get_user_role(self.session, building_id, current_user_id)
+            if not domain_role:
+                # Return 404 instead of 403 to prevent confirming the private building exists
+                raise ResourceNotFound(message="Building not found.")
+                
+        return building
+
+    async def list_staff(self, building_id: int, current_user_id: int, current_user_role: str):
+        await self._check_permission(building_id, current_user_id, current_user_role, ["admin"])
+        return await self.access_repo.get_building_staff(self.session, building_id)
+
+    async def list_access_points(self, building_id: int, current_user_id: int, current_user_role: str):
+        # We must verify the user is allowed to "see" the building first
+        await self.get_building(building_id, current_user_id, current_user_role)
+        return await self.ap_repo.get_by_building(self.session, building_id)

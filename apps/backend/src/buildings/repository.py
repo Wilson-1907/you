@@ -61,6 +61,28 @@ class BuildingRepository:
             
         return await self.get_by_id(session, building_id)
 
+    async def get_visible(self, session: AsyncSession, user_id: int, is_super_admin: bool) -> Sequence:
+        base_stmt = select(
+            Building.id,
+            Building.name,
+            Building.is_public,
+            func.ST_AsGeoJSON(Building.boundary_geom).label("boundary_geom")
+        )
+        
+        if is_super_admin:
+            stmt = base_stmt
+        else:
+            # Fetch if it is public OR if the user is in the junction table
+            stmt = base_stmt.outerjoin(
+                BuildingAccess, Building.id == BuildingAccess.building_id
+            ).where(
+                (Building.is_public == True) | 
+                (BuildingAccess.user_id == user_id)
+            ).distinct()
+            
+        result = await session.execute(stmt)
+        return result.mappings().all()
+
 class BuildingAccessRepository:
     async def grant_access(self, session: AsyncSession, building_id: int, obj_in: BuildingAccessCreate):
         db_obj = BuildingAccess(
