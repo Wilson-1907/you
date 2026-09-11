@@ -1,0 +1,140 @@
+import json
+from typing import Sequence
+from sqlalchemy import select, update, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.buildings.models import Building, BuildingAccess, AccessPoint
+from src.buildings.schemas import (
+    BuildingCreate, BuildingUpdate,
+    BuildingAccessCreate, AccessPointCreate
+)
+from src.identity.models import User
+
+class BuildingRepository:
+    async def create(self, session: AsyncSession, obj_in: BuildingCreate):
+        db_obj = Building(
+            name=obj_in.name,
+            is_public=obj_in.is_public
+        )
+        if obj_in.boundary_geom:
+            db_obj.boundary_geom = func.ST_GeomFromGeoJSON(json.dumps(obj_in.boundary_geom))
+            
+        session.add(db_obj)
+        await session.flush()
+        
+        # Re-fetch to apply ST_AsGeoJSON serialization to the returned object
+        return await self.get_by_id(session, db_obj.id)
+        
+    async def get_by_id(self, session: AsyncSession, building_id: int):
+        stmt = select(
+            Building.id,
+            Building.name,
+            Building.is_public,
+            func.ST_AsGeoJSON(Building.boundary_geom).label("boundary_geom")
+        ).where(Building.id == building_id)
+        
+        result = await session.execute(stmt)
+        return result.mappings().first()
+        
+    async def get_all(self, session: AsyncSession) -> Sequence:
+        stmt = select(
+            Building.id,
+            Building.name,
+            Building.is_public,
+            func.ST_AsGeoJSON(Building.boundary_geom).label("boundary_geom")
+        )
+        result = await session.execute(stmt)
+        return result.mappings().all()
+        
+    async def update(self, session: AsyncSession, building_id: int, obj_in: BuildingUpdate):
+        update_data = obj_in.model_dump(exclude_unset=True)
+        
+        if "boundary_geom" in update_data and update_data["boundary_geom"]:
+            update_data["boundary_geom"] = func.ST_GeomFromGeoJSON(
+                json.dumps(update_data.pop("boundary_geom"))
+            )
+            
+        if update_data:
+            stmt = update(Building).where(Building.id == building_id).values(**update_data)
+            await session.execute(stmt)
+            await session.flush()
+            
+        return await self.get_by_id(session, building_id)
+
+class BuildingAccessRepository:
+    async def grant_access(self, session: AsyncSession, building_id: int, obj_in: BuildingAccessCreate):
+        db_obj = BuildingAccess(
+            building_id=building_id,
+            user_id=obj_in.user_id,
+            role=obj_in.role
+        )
+        session.add(db_obj)
+        await session.flush()
+        return db_obj
+        
+    async def get_user_role(self, session: AsyncSession, building_id: int, user_id: int) -> str | None:
+        stmt = select(BuildingAccess.role).where(
+            BuildingAccess.building_id == building_id,
+            BuildingAccess.user_id == user_id
+        )
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+        
+    async def get_building_staff(self, session: AsyncSession, building_id: int) -> Sequence:
+        stmt = select(
+            BuildingAccess.id,
+            BuildingAccess.building_id,
+            BuildingAccess.user_id,
+            BuildingAccess.role,
+            User.email
+        ).join(User, User.id == BuildingAccess.user_id).where(
+            BuildingAccess.building_id == building_id
+        )
+        result = await session.execute(stmt)
+        return result.mappings().all()
+
+class AccessPointRepository:
+    async def create(self, session: AsyncSession, building_id: int, obj_in: AccessPointCreate):
+        db_obj = AccessPoint(
+            building_id=building_id,
+            name=obj_in.name,
+            is_entrance=obj_in.is_entrance,
+            is_exit=obj_in.is_exit,
+            node_id=obj_in.node_id,
+            geom=func.ST_GeomFromGeoJSON(json.dumps(obj_in.geom))
+        )
+        session.add(db_obj)
+        await session.flush()
+        return await self.get_by_id(session, db_obj.id)
+        
+    async def get_by_id(self, session: AsyncSession, access_point_id: int):
+        stmt = select(
+            AccessPoint.id,
+            AccessPoint.building_id,
+            AccessPoint.name,
+            AccessPoint.is_entrance,
+            AccessPoint.is_exit,
+            AccessPoint.node_id,
+            func.ST_AsGeoJSON(AccessPoint.geom).label("geom")
+        ).where(AccessPoint.id == access_point_id)
+        
+        result = await session.execute(stmt)
+        return result.mappings().first()
+        
+    async def get_by_building(self, session: AsyncSession, building_id: int) -> Sequence:
+        stmt = select(
+            AccessPoint.id,
+            AccessPoint.building_id,
+            AccessPoint.name,
+            AccessPoint.is_entrance,
+            AccessPoint.is_exit,
+            AccessPoint.node_id,
+            func.ST_AsGeoJSON(AccessPoint.geom).label("geom")
+        ).where(AccessPoint.building_id == building_id)
+        
+        result = await session.execute(stmt)
+        return result.mappings().all()
+
+building_repo = BuildingRepository()
+building_access_repo = BuildingAccessRepository()
+access_point_repo = AccessPointRepository()
