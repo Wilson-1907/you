@@ -104,6 +104,13 @@ class BuildingsService:
         await self.get_building(building_id, current_user_id, current_user_role)
         await self._check_permission(building_id, current_user_id, current_user_role, ["admin", "editor"])
         
+        # Prevent Multi-Tenant Data Bleed (IDOR)
+        is_valid_node = await self.ap_repo.verify_node_belongs_to_building(
+            self.session, obj_in.node_id, building_id
+        )
+        if not is_valid_node:
+            raise BadRequest(message="Security violation: The specified Node does not exist or belongs to a different building.")
+
         return await self.ap_repo.create(self.session, building_id, obj_in)
 
     async def list_access_points(self, building_id: int, current_user_id: int, current_user_role: str):

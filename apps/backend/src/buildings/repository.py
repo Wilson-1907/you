@@ -171,3 +171,18 @@ class AccessPointRepository:
         
         result = await session.execute(stmt)
         return result.mappings().all()
+
+    async def verify_node_belongs_to_building(self, session: AsyncSession, node_id: int, building_id: int) -> bool:
+            """Verifies a node belongs to a floor within the specified building."""
+            from src.maps.models import Floor, Node # Local import to avoid circular dependencies if any
+            
+            stmt = select(Floor.building_id).join(
+                Node, Node.floor_id == Floor.id
+            ).where(
+                Node.id == node_id
+            )
+            
+            result = await session.execute(stmt)
+            node_building_id = result.scalar_one_or_none()
+            
+            return node_building_id == building_id

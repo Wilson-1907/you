@@ -1,5 +1,5 @@
 from typing import Any, Dict, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field, Json, EmailStr
+from pydantic import BaseModel, ConfigDict, Field, Json, EmailStr, field_validator
 
 # ==========================================
 # 1. Building Schemas
@@ -14,6 +14,21 @@ class BuildingCreate(BuildingBase):
         default=None, 
         description="GeoJSON Polygon dictionary for the building footprint"
     )
+
+    @field_validator('boundary_geom')
+    @classmethod
+    def validate_geojson_polygon(cls, v):
+        if v is None:
+            return v
+        if not isinstance(v, dict) or "type" not in v or "coordinates" not in v:
+            raise ValueError("Invalid GeoJSON: must contain 'type' and 'coordinates'")
+        
+        if v["type"] == "Polygon":
+            coords = v["coordinates"]
+            # A valid GeoJSON Polygon must be a list of lists of coordinate pairs (depth 3)
+            if not isinstance(coords, list) or not isinstance(coords[0], list) or not isinstance(coords[0][0], list):
+                raise ValueError("Invalid GeoJSON: Polygon 'coordinates' must be an array of linear rings")
+        return v
 
 class BuildingUpdate(BaseModel):
     name: Optional[str] = None
