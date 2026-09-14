@@ -3,6 +3,7 @@ import asyncio
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
@@ -34,6 +35,19 @@ async def setup_test_database():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
     await engine.dispose()
+
+# 3.5 Clear Data Between Tests
+@pytest_asyncio.fixture(scope="function", autouse=True)
+async def clear_database_between_tests():
+    """Wipes the database tables before each test to prevent state pollution."""
+    async with engine.begin() as conn:
+        # Dynamically grab all table names from SQLAlchemy, excluding internal PostGIS tables
+        tables = ", ".join(
+            table.name for table in Base.metadata.sorted_tables if table.name != "spatial_ref_sys"
+        )
+        if tables:
+            # TRUNCATE is much faster than DROP/CREATE and RESTART IDENTITY resets the ID counters to 1
+            await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE;"))
 
 # 4. Safe Database Session (no 'async with' to avoid teardown conflicts)
 @pytest_asyncio.fixture(scope="function")
