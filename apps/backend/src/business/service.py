@@ -1,7 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 
-from src.core.exceptions import ResourceNotFound, PermissionDenied
+from src.core.exceptions import ResourceNotFound, PermissionDenied, BadRequest
 from src.business.schemas import (
     ShopCreate, ShopHourCreate, 
     ShopHoursExceptionCreate, PromotionCreate, ShopStaffAdd
@@ -116,7 +117,11 @@ class BusinessService:
 
     async def add_shop_hour(self, shop_id: int, obj_in: ShopHourCreate, user_id: int, user_role: str):
         await self._verify_shop_mutation_access(shop_id, user_id, user_role)
-        return await self.hours_repo.create_hour(self.session, shop_id, obj_in)
+        try:
+            return await self.hours_repo.create_hour(self.session, shop_id, obj_in)
+        except IntegrityError:
+            await self.session.rollback()
+            raise BadRequest(message=f"Operating hours for day {obj_in.day_of_week} already exist for this shop.")
 
     async def add_shop_exception(self, shop_id: int, obj_in: ShopHoursExceptionCreate, user_id: int, user_role: str):
         await self._verify_shop_mutation_access(shop_id, user_id, user_role)
@@ -146,6 +151,11 @@ class BusinessService:
         target_user = await self.identity_repo.get_user_by_email(staff_in.email)
         if not target_user:
             raise ResourceNotFound(message=f"No registered user found with email {staff_in.email}")
+            
+        # Prevent 500 crash on double-assignment by checking proactively
+        existing_role = await self.access_repo.get_user_role(self.session, shop_id, target_user.id)
+        if existing_role:
+            raise BadRequest(message=f"User is already assigned to this shop as '{existing_role}'.")
             
         return await self.access_repo.add_staff(
             self.session, 
