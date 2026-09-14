@@ -1,5 +1,5 @@
 from typing import Any, Dict, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field, Json
+from pydantic import BaseModel, ConfigDict, Field, Json, field_validator
 
 # ==========================================
 # 1. Floor Schemas
@@ -61,6 +61,24 @@ class NodeCreate(NodeBase):
         ..., 
         description="GeoJSON Point dictionary for pixel coordinates on the floor image"
     )
+
+    @field_validator('geom')
+    @classmethod
+    def validate_geojson_point(cls, v):
+        if not isinstance(v, dict) or "type" not in v or "coordinates" not in v:
+            raise ValueError("Invalid GeoJSON: must contain 'type' and 'coordinates'")
+            
+        if v["type"] != "Point":
+            raise ValueError("Node geometry must be a GeoJSON 'Point'")
+            
+        coords = v["coordinates"]
+        if not isinstance(coords, list) or len(coords) != 2:
+            raise ValueError("Invalid GeoJSON: Point 'coordinates' must be a list of two numbers [x, y]")
+            
+        if not all(isinstance(c, (int, float)) for c in coords):
+            raise ValueError("Invalid GeoJSON: coordinates must be numeric")
+            
+        return v
 
 class NodeUpdate(BaseModel):
     label: Optional[str] = None

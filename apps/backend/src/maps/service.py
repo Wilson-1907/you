@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.exceptions import ResourceNotFound, PermissionDenied
+from src.core.exceptions import ResourceNotFound, PermissionDenied, BadRequest
 from src.maps.schemas import FloorCreate, NodeCreate, EdgeCreate
 from src.maps.repository import FloorRepository, NodeRepository, EdgeRepository
 from src.buildings.service import BuildingsService
@@ -75,16 +75,23 @@ class MapsService:
         return await self.edge_repo.get_by_floor(self.session, floor_id)
 
     async def create_edge(self, obj_in: EdgeCreate, user_id: int, user_role: str):
-        # Verify the source node exists and extract its floor_id
+        # Verify the source node exists
         source_node = await self.node_repo.get_by_id(self.session, obj_in.source_node_id)
         if not source_node:
             raise ResourceNotFound(message="Source node not found.")
             
+        # Verify the target node exists
         target_node = await self.node_repo.get_by_id(self.session, obj_in.target_node_id)
         if not target_node:
             raise ResourceNotFound(message="Target node not found.")
             
         # Secure the mutation based on the source node's floor/building
-        await self._verify_floor_access(source_node["floor_id"], user_id, user_role, requires_edit=True)
+        source_floor = await self._verify_floor_access(source_node["floor_id"], user_id, user_role, requires_edit=True)
+        
+        # PREVENT CROSS-BUILDING WORMHOLE (IDOR)
+        # Fetch the target floor and ensure it belongs to the same building as the source floor
+        target_floor = await self.floor_repo.get_by_id(self.session, target_node["floor_id"])
+        if not target_floor or target_floor.building_id != source_floor.building_id:
+            raise BadRequest(message="Security violation: Cannot create an edge to a node in a different building.")
         
         return await self.edge_repo.create(self.session, obj_in)
