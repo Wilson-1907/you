@@ -125,3 +125,9 @@ class IdentityService:
             refresh_token=raw_refresh_token,
             token_type="bearer"
         )
+
+    async def get_current_user_profile(self, user_id: int) -> User:
+        user = await self.repo.get_user_by_id(user_id)
+        if not user:
+            raise Unauthorized(message="User account not found or has been disabled.")
+        return user

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any, Dict
 
 from src.database.base import get_db
 from src.identity.repository import IdentityRepository
@@ -12,6 +13,7 @@ from src.identity.schemas import (
     TokenRefreshRequest, 
     OAuthLogin
 )
+from src.core.security import get_current_token_payload
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -79,3 +81,16 @@ async def oauth_login(
         ip_address=ip_address,
         user_agent=user_agent
     )
+
+@router.get("/me", response_model=UserResponse)
+async def get_me(
+    token_payload: Dict[str, Any] = Depends(get_current_token_payload),
+    service: IdentityService = Depends(get_identity_service)
+):
+    """
+    Get the profile of the currently logged-in user.
+    Used by the frontend to hydrate the global auth state on page refresh.
+    """
+    # The JWT stores the subject as a string, but our database uses integers
+    user_id = int(token_payload["user_id"])
+    return await service.get_current_user_profile(user_id)
