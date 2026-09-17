@@ -21,6 +21,10 @@ class BuildingsService:
         self.ap_repo = ap_repo
         self.identity_repo = identity_repo
 
+    async def get_total_buildings_count(self) -> int:
+        """Internal metric aggregation method. Orchestrated by Dashboard domain."""
+        return await self.building_repo.count_all(self.session)
+
     async def _check_permission(self, building_id: int, user_id: int, user_role: str, allowed_roles: list[str]) -> None:
         """
         Gatekeeper for domain-level modification access.

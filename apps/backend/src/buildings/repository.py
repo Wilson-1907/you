@@ -11,6 +11,11 @@ from src.buildings.schemas import (
 from src.identity.models import User
 
 class BuildingRepository:
+    async def count_all(self, session: AsyncSession) -> int:
+        stmt = select(func.count()).select_from(Building)
+        result = await session.execute(stmt)
+        return result.scalar_one()
+
     async def create(self, session: AsyncSession, obj_in: BuildingCreate):
         db_obj = Building(
             name=obj_in.name,
