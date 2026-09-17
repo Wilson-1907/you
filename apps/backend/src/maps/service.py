@@ -20,6 +20,10 @@ class MapsService:
         self.edge_repo = edge_repo
         self.buildings_service = buildings_service
 
+    async def get_total_node_metrics(self) -> dict[str, int]:
+        """Internal metric aggregation method. Orchestrated by Dashboard domain."""
+        return await self.node_repo.get_node_metrics(self.session)
+
     async def _verify_floor_access(self, floor_id: int, user_id: int, user_role: str, requires_edit: bool = False):
         """
         Gatekeeper for all Floor, Node, and Edge operations.

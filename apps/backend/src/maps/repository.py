@@ -38,6 +38,23 @@ class FloorRepository:
         return result.scalars().all()
 
 class NodeRepository:
+    async def get_node_metrics(self, session: AsyncSession) -> dict[str, int]:
+        """Fetches total and active nodes in a single PostgreSQL query."""
+        stmt = select(
+            func.count(Node.id).label("total"),
+            func.count(Node.id).filter(Node.is_active == True).label("active")
+        )
+        result = await session.execute(stmt)
+        row = result.first()
+
+        if row is None:
+            return {"total": 0, "active": 0}
+        
+        return {
+            "total": row.total or 0,
+            "active": row.active or 0
+        }
+
     async def create(self, session: AsyncSession, floor_id: int, obj_in: NodeCreate):
         geom_dict = obj_in.geom
         dump = obj_in.model_dump(exclude={"geom"})
