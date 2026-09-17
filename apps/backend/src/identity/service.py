@@ -21,6 +21,10 @@ class IdentityService:
     def __init__(self, repository: IdentityRepository):
         self.repo = repository
 
+    async def get_total_users_count(self) -> int:
+        """Internal metric aggregation method. Orchestrated by Dashboard domain."""
+        return await self.repo.count_all()
+
     async def register_user(self, user_in: UserCreate) -> User:
         existing_user = await self.repo.get_user_by_email(user_in.email)
         if existing_user:

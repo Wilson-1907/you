@@ -1,6 +1,6 @@
 from datetime import datetime
 from uuid import UUID
-from sqlalchemy import select, update
+from sqlalchemy import select, update, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.identity.models import User, RefreshToken, OAuthAccount
@@ -10,6 +10,11 @@ class IdentityRepository:
         self.session = session
 
     # --- User Operations ---
+
+    async def count_all(self) -> int:
+        stmt = select(func.count()).select_from(User)
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
 
     async def get_user_by_email(self, email: str) -> User | None:
         stmt = select(User).where(User.email == email)
