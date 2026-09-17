@@ -8,6 +8,7 @@ from src.identity.router import router as identity_router
 from src.buildings.router import router as buildings_router
 from src.business.router import router as business_router
 from src.maps.router import router as maps_router
+from src.dashboard.router import router as dashboard_router
 
 # 1. App Initialization
 app = FastAPI(
@@ -57,3 +58,4 @@ api_router.include_router(identity_router)
 api_router.include_router(buildings_router)
 api_router.include_router(business_router)
 api_router.include_router(maps_router)
+api_router.include_router(dashboard_router)

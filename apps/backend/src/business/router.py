@@ -1,19 +1,9 @@
 from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.base import get_db
 from src.core.security import get_current_token_payload
+from src.core.dependencies import get_business_service
 
-from src.identity.repository import IdentityRepository
-from src.buildings.repository import BuildingRepository, BuildingAccessRepository, AccessPointRepository
-from src.buildings.service import BuildingsService
-from src.maps.repository import NodeRepository, FloorRepository
-
-from src.business.repository import (
-    ShopRepository, ShopHoursRepository, 
-    PromotionRepository, ShopAccessRepository
-)
 from src.business.service import BusinessService
 from src.business.schemas import (
     ShopCreate, ShopOut,
@@ -24,28 +14,6 @@ from src.business.schemas import (
 )
 
 router = APIRouter(tags=["Business"])
-
-def get_business_service(session: AsyncSession = Depends(get_db)) -> BusinessService:
-    """Wires up the nested dependencies required for the Business Service."""
-    buildings_service = BuildingsService(
-        session=session,
-        building_repo=BuildingRepository(),
-        access_repo=BuildingAccessRepository(),
-        ap_repo=AccessPointRepository(),
-        identity_repo=IdentityRepository(session)
-    )
-    
-    return BusinessService(
-        session=session,
-        shop_repo=ShopRepository(),
-        hours_repo=ShopHoursRepository(),
-        promo_repo=PromotionRepository(),
-        access_repo=ShopAccessRepository(),
-        buildings_service=buildings_service,
-        node_repo=NodeRepository(),
-        floor_repo=FloorRepository(),
-        identity_repo=IdentityRepository(session)
-    )
 
 # ==========================================
 # Building-Level Shop Operations

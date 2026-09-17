@@ -1,13 +1,9 @@
 from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.base import get_db
 from src.core.security import get_current_token_payload
-from src.identity.repository import IdentityRepository
-from src.buildings.repository import BuildingRepository, BuildingAccessRepository, AccessPointRepository
-from src.buildings.service import BuildingsService
-from src.maps.repository import FloorRepository, NodeRepository, EdgeRepository
+from src.core.dependencies import get_maps_service
+
 from src.maps.service import MapsService
 from src.maps.schemas import (
     FloorCreate, FloorOut,
@@ -16,24 +12,6 @@ from src.maps.schemas import (
 )
 
 router = APIRouter(tags=["Maps"])
-
-def get_maps_service(session: AsyncSession = Depends(get_db)) -> MapsService:
-    """Wires up the nested dependencies required for the Maps Service."""
-    buildings_service = BuildingsService(
-        session=session,
-        building_repo=BuildingRepository(),
-        access_repo=BuildingAccessRepository(),
-        ap_repo=AccessPointRepository(),
-        identity_repo=IdentityRepository(session)
-    )
-    
-    return MapsService(
-        session=session,
-        floor_repo=FloorRepository(),
-        node_repo=NodeRepository(),
-        edge_repo=EdgeRepository(),
-        buildings_service=buildings_service
-    )
 
 # ==========================================
 # Floors

@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Any, Dict
 
-from src.database.base import get_db
-from src.identity.repository import IdentityRepository
+from src.core.security import get_current_token_payload
+from src.core.dependencies import get_identity_service
+
 from src.identity.service import IdentityService
 from src.identity.schemas import (
     UserCreate, 
@@ -13,14 +13,8 @@ from src.identity.schemas import (
     TokenRefreshRequest, 
     OAuthLogin
 )
-from src.core.security import get_current_token_payload
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-
-def get_identity_service(session: AsyncSession = Depends(get_db)) -> IdentityService:
-    """Dependency injection for the Identity service layer."""
-    repo = IdentityRepository(session)
-    return IdentityService(repo)
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(

@@ -1,11 +1,9 @@
 from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.base import get_db
 from src.core.security import get_current_token_payload, RoleChecker
-from src.identity.repository import IdentityRepository
-from src.buildings.repository import BuildingRepository, BuildingAccessRepository, AccessPointRepository
+from src.core.dependencies import get_buildings_service
+
 from src.buildings.schemas import (
     BuildingCreate, BuildingOut, 
     BuildingAccessOut, BuildingStaffOut, BuildingStaffAdd,
@@ -14,16 +12,6 @@ from src.buildings.schemas import (
 from src.buildings.service import BuildingsService
 
 router = APIRouter(prefix="/buildings", tags=["Buildings"])
-
-def get_buildings_service(session: AsyncSession = Depends(get_db)) -> BuildingsService:
-    """Dependency injection for the Buildings domain service."""
-    return BuildingsService(
-        session=session,
-        building_repo=BuildingRepository(),
-        access_repo=BuildingAccessRepository(),
-        ap_repo=AccessPointRepository(),
-        identity_repo=IdentityRepository(session)
-    )
 
 @router.post("", response_model=BuildingOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(RoleChecker(["super_admin"]))])
 async def create_building(
