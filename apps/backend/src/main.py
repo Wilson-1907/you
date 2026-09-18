@@ -9,6 +9,7 @@ from src.buildings.router import router as buildings_router
 from src.business.router import router as business_router
 from src.maps.router import router as maps_router
 from src.dashboard.router import router as dashboard_router
+from src.super_admin.router import router as super_admin_router
 
 # 1. App Initialization
 app = FastAPI(
@@ -50,12 +51,10 @@ async def health_check():
 # will be plugged into this router.
 api_router = APIRouter(prefix=settings.API_V1_STR)
 
-# Placeholder for future domain routers
-# api_router.include_router(identity_router, prefix="/identity", tags=["Identity"])
-
 app.include_router(api_router)
 api_router.include_router(identity_router)
 api_router.include_router(buildings_router)
 api_router.include_router(business_router)
 api_router.include_router(maps_router)
 api_router.include_router(dashboard_router)
+api_router.include_router(super_admin_router)

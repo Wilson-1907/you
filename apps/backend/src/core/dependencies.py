@@ -8,12 +8,14 @@ from src.identity.repository import IdentityRepository
 from src.buildings.repository import BuildingRepository, BuildingAccessRepository, AccessPointRepository
 from src.business.repository import ShopRepository, ShopHoursRepository, PromotionRepository, ShopAccessRepository
 from src.maps.repository import FloorRepository, NodeRepository, EdgeRepository
+from src.super_admin.repository import SuperAdminRepository
 
 # Services
 from src.identity.service import IdentityService
 from src.buildings.service import BuildingsService
 from src.business.service import BusinessService
 from src.maps.service import MapsService
+from src.super_admin.service import SuperAdminService
 
 
 def get_identity_service(session: AsyncSession = Depends(get_db)) -> IdentityService:
@@ -58,3 +60,7 @@ def get_business_service(
         floor_repo=FloorRepository(),
         identity_repo=IdentityRepository(session)
     )
+
+
+def get_super_admin_service(session: AsyncSession = Depends(get_db)) -> SuperAdminService:
+    return SuperAdminService(repo=SuperAdminRepository(session))
