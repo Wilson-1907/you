@@ -1,4 +1,3 @@
-import asyncio
 from typing import Any, Dict
 from fastapi import APIRouter, Depends
 
@@ -23,15 +22,13 @@ async def get_dashboard_metrics(
     maps_service: MapsService = Depends(get_maps_service)
 ):
     """
-    Aggregates top-level metrics across multiple domains concurrently 
-    without breaking Domain-Driven Design isolation.
+    Aggregates top-level metrics across multiple domains.
     Restricted to super_admin.
     """
-    total_facilities, total_users, node_metrics = await asyncio.gather(
-        buildings_service.get_total_buildings_count(),
-        identity_service.get_total_users_count(),
-        maps_service.get_total_node_metrics()
-    )
+    # Await queries sequentially to prevent SQLAlchemy concurrent connection crashes
+    total_facilities = await buildings_service.get_total_buildings_count()
+    total_users = await identity_service.get_total_users_count()
+    node_metrics = await maps_service.get_total_node_metrics()
 
     return DashboardMetricsResponse(
         total_facilities=total_facilities,
