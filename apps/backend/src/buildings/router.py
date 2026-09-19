@@ -7,7 +7,7 @@ from src.core.dependencies import get_buildings_service
 from src.buildings.schemas import (
     BuildingCreate, BuildingOut, 
     BuildingAccessOut, BuildingStaffOut, BuildingStaffAdd,
-    AccessPointCreate, AccessPointOut
+    AccessPointCreate, AccessPointOut, BuildingBoundaryUpdate
 )
 from src.buildings.service import BuildingsService
 
@@ -108,6 +108,24 @@ async def list_access_points(
     """View all map anchors for a building. Follows building visibility rules."""
     return await service.list_access_points(
         building_id=building_id,
+        current_user_id=int(token_payload["user_id"]),
+        current_user_role=token_payload["role"]
+    )
+
+@router.patch("/{building_id}/boundary", response_model=BuildingOut, dependencies=[Depends(RoleChecker(["super_admin"]))])
+async def update_building_boundary(
+    building_id: int,
+    boundary_in: BuildingBoundaryUpdate,
+    token_payload: Dict[str, Any] = Depends(get_current_token_payload),
+    service: BuildingsService = Depends(get_buildings_service)
+):
+    """
+    Update the spatial footprint (geofence) of a facility.
+    Restricted to platform super_admins to protect PostGIS integrity.
+    """
+    return await service.update_building_boundary(
+        building_id=building_id,
+        boundary_geom=boundary_in.boundary_geom,
         current_user_id=int(token_payload["user_id"]),
         current_user_role=token_payload["role"]
     )

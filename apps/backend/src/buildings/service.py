@@ -2,7 +2,12 @@ from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.exceptions import PermissionDenied, ResourceNotFound, BadRequest
-from src.buildings.schemas import BuildingCreate, BuildingAccessCreate, AccessPointCreate
+from src.buildings.schemas import (
+    BuildingCreate, 
+    BuildingAccessCreate, 
+    AccessPointCreate, 
+    BuildingBoundaryUpdate
+)
 from src.buildings.repository import BuildingRepository, BuildingAccessRepository, AccessPointRepository
 from src.identity.repository import IdentityRepository
 
@@ -121,3 +126,23 @@ class BuildingsService:
         # Enforce ADR-023 Zero-Knowledge Visibility first
         await self.get_building(building_id, current_user_id, current_user_role)
         return await self.ap_repo.get_by_building(self.session, building_id)
+
+    async def update_building_boundary(
+        self, 
+        building_id: int, 
+        boundary_geom: dict, 
+        current_user_id: int, 
+        current_user_role: str
+    ):
+        # 1. Enforce ADR-023 Zero-Knowledge Visibility first
+        await self.get_building(building_id, current_user_id, current_user_role)
+        
+        # 2. Strict Super Admin Check (No building-level admins allowed)
+        if current_user_role != "super_admin":
+            raise PermissionDenied(message="Only platform administrators can modify spatial boundaries.")
+        
+        # 3. Construct boundary-specific update payload
+        update_obj = BuildingBoundaryUpdate(boundary_geom=boundary_geom)
+        
+        # 4. Execute dedicated PostGIS update
+        return await self.building_repo.update_boundary(self.session, building_id, update_obj)

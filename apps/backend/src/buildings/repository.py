@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.buildings.models import Building, BuildingAccess, AccessPoint
 from src.buildings.schemas import (
-    BuildingCreate, BuildingUpdate,
+    BuildingCreate, BuildingUpdate, BuildingBoundaryUpdate,
     BuildingAccessCreate, AccessPointCreate
 )
 from src.identity.models import User
@@ -67,18 +67,24 @@ class BuildingRepository:
         return result.mappings().first()
         
     async def update(self, session: AsyncSession, building_id: int, obj_in: BuildingUpdate):
+        """Handles standard metadata updates only. Decoupled from spatial updates."""
         update_data = obj_in.model_dump(exclude_unset=True)
-        
-        if "boundary_geom" in update_data and update_data["boundary_geom"]:
-            update_data["boundary_geom"] = func.ST_GeomFromGeoJSON(
-                json.dumps(update_data.pop("boundary_geom"))
-            )
             
         if update_data:
             stmt = update(Building).where(Building.id == building_id).values(**update_data)
             await session.execute(stmt)
             await session.flush()
             
+        return await self.get_by_id(session, building_id)
+
+    async def update_boundary(self, session: AsyncSession, building_id: int, obj_in: BuildingBoundaryUpdate):
+        """Dedicated method for heavy PostGIS spatial updates."""
+        geom_val = func.ST_GeomFromGeoJSON(json.dumps(obj_in.boundary_geom))
+        
+        stmt = update(Building).where(Building.id == building_id).values(boundary_geom=geom_val)
+        await session.execute(stmt)
+        await session.flush()
+        
         return await self.get_by_id(session, building_id)
 
     async def get_visible(self, session: AsyncSession, user_id: int, is_super_admin: bool) -> Sequence:
@@ -102,6 +108,7 @@ class BuildingRepository:
             
         result = await session.execute(stmt)
         return result.mappings().all()
+
 
 class BuildingAccessRepository:
     async def grant_access(self, session: AsyncSession, building_id: int, obj_in: BuildingAccessCreate):
@@ -134,6 +141,7 @@ class BuildingAccessRepository:
         )
         result = await session.execute(stmt)
         return result.mappings().all()
+
 
 class AccessPointRepository:
     async def create(self, session: AsyncSession, building_id: int, obj_in: AccessPointCreate):

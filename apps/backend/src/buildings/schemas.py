@@ -33,7 +33,27 @@ class BuildingCreate(BuildingBase):
 class BuildingUpdate(BaseModel):
     name: Optional[str] = None
     is_public: Optional[bool] = None
-    boundary_geom: Optional[Dict[str, Any]] = None
+
+class BuildingBoundaryUpdate(BaseModel):
+    boundary_geom: Dict[str, Any] = Field(
+        ..., 
+        description="GeoJSON Polygon dictionary for the building footprint"
+    )
+
+    @field_validator('boundary_geom')
+    @classmethod
+    def validate_geojson_polygon(cls, v):
+        if not isinstance(v, dict) or "type" not in v or "coordinates" not in v:
+            raise ValueError("Invalid GeoJSON: must contain 'type' and 'coordinates'")
+        
+        if v["type"] != "Polygon":
+            raise ValueError("Boundary must be a Polygon geometry type")
+            
+        coords = v["coordinates"]
+        # A valid GeoJSON Polygon must be a list of lists of coordinate pairs
+        if not isinstance(coords, list) or not isinstance(coords[0], list) or not isinstance(coords[0][0], list):
+            raise ValueError("Invalid GeoJSON: Polygon 'coordinates' must be an array of linear rings")
+        return v
 
 class BuildingOut(BuildingBase):
     id: int
