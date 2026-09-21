@@ -21,6 +21,7 @@ bcrypt = "*"
 pytest = "*"
 pytest-asyncio = "*"
 httpx = "*"
+pillow = "*"
 
 [dev-packages]
 

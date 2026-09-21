@@ -1,4 +1,4 @@
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Dict, Literal, Optional, List, Union
 from pydantic import BaseModel, ConfigDict, Field, Json, field_validator
 
 # ==========================================
@@ -123,3 +123,28 @@ class EdgeOut(EdgeBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ==========================================
+# 4. Batch Ingestion Schemas (Unified Graph Payload)
+# ==========================================
+
+class NodeBatchCreate(NodeCreate):
+    temp_id: str = Field(..., description="Temporary string ID assigned by the frontend (e.g., 'temp_node_1')")
+
+class EdgeBatchCreate(BaseModel):
+    # Overriding the int fields from EdgeBase to accept Union[int, str]
+    # This allows edges to reference either existing DB ints (42) or new frontend temp_ids ("temp_node_1")
+    source_node_id: Union[int, str]
+    target_node_id: Union[int, str]
+    weight: float
+    path_type: Literal["flat", "stairs", "elevator", "escalator", "ramp"]
+    is_accessible: bool = True
+
+class GraphBatchCreate(BaseModel):
+    nodes: List[NodeBatchCreate]
+    edges: List[EdgeBatchCreate]
+
+class GraphBatchOut(BaseModel):
+    nodes: List[NodeOut]
+    edges: List[EdgeOut]

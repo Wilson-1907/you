@@ -1,5 +1,5 @@
 from typing import Any, Dict, List
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, UploadFile, File
 
 from src.core.security import get_current_token_payload
 from src.core.dependencies import get_maps_service
@@ -8,7 +8,8 @@ from src.maps.service import MapsService
 from src.maps.schemas import (
     FloorCreate, FloorOut,
     NodeCreate, NodeOut,
-    EdgeCreate, EdgeOut
+    EdgeCreate, EdgeOut,
+    GraphBatchCreate, GraphBatchOut
 )
 
 router = APIRouter(tags=["Maps"])
@@ -27,6 +28,24 @@ async def list_building_floors(
     return await service.list_building_floors(
         building_id=building_id, 
         user_id=int(token_payload["user_id"]), 
+        user_role=token_payload["role"]
+    )
+
+@router.post("/buildings/{building_id}/floors/upload", status_code=status.HTTP_200_OK)
+async def upload_floor_image(
+    building_id: int,
+    file: UploadFile = File(...),
+    token_payload: Dict[str, Any] = Depends(get_current_token_payload),
+    service: MapsService = Depends(get_maps_service)
+):
+    """
+    Uploads a floor plan image (PNG/WebP), extracts dimensions, and returns the metadata.
+    The frontend uses this response to populate the POST /floors payload.
+    """
+    return await service.upload_floor_image(
+        building_id=building_id,
+        file=file,
+        user_id=int(token_payload["user_id"]),
         user_role=token_payload["role"]
     )
 
@@ -104,5 +123,27 @@ async def create_edge(
     return await service.create_edge(
         obj_in=obj_in, 
         user_id=int(token_payload["user_id"]), 
+        user_role=token_payload["role"]
+    )
+
+# ==========================================
+# Batch Ingestion
+# ==========================================
+
+@router.post("/floors/{floor_id}/graph/batch", response_model=GraphBatchOut, status_code=status.HTTP_201_CREATED)
+async def create_graph_batch(
+    floor_id: int,
+    obj_in: GraphBatchCreate,
+    token_payload: Dict[str, Any] = Depends(get_current_token_payload),
+    service: MapsService = Depends(get_maps_service)
+):
+    """
+    Atomically ingests a batch of nodes and edges for a specific floor.
+    Handles mapping temporary frontend IDs to permanent database IDs.
+    """
+    return await service.create_graph_batch(
+        floor_id=floor_id,
+        obj_in=obj_in,
+        user_id=int(token_payload["user_id"]),
         user_role=token_payload["role"]
     )
