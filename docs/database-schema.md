@@ -36,19 +36,20 @@ This document outlines the PostgreSQL (PostGIS) schema for the `indoornav-core` 
 
 ### `floors`
 
-| Column           | Type    | Default     | Notes                                                         |
-| ---------------- | ------- | ----------- | ------------------------------------------------------------- |
-| `id`             | integer | (increment) | Primary Key                                                   |
-| `building_id`    | integer | -           | FK -> `buildings.id`                                          |
-| `floor_index`    | float   | -           | Vertical routing order (-1.0, 0.0, 1.0)                       |
-| `floor_name`     | varchar | -           | UI display (e.g., "Ground")                                   |
-| `is_default`     | boolean | `false`     | First floor shown in UI (Requires partial unique index)       |
-| `image_url`      | varchar | -           | Map background                                                |
-| `image_width`    | integer | -           | In pixels                                                     |
-| `image_height`   | integer | -           | In pixels                                                     |
-| `offset_x` / `y` | integer | `0`         | Additive translation correction                               |
-| `scale_x` / `y`  | float   | `1.0`       | Multiplicative correction                                     |
-| `scale_ppm`      | float   | -           | **Pixels Per Meter** (Translates pixels to physical distance) |
+| Column            | Type    | Default     | Notes                                                         |
+| ----------------- | ------- | ----------- | ------------------------------------------------------------- |
+| `id`              | integer | (increment) | Primary Key                                                   |
+| `building_id`     | integer | -           | FK -> `buildings.id`                                          |
+| `floor_index`     | float   | -           | Vertical routing order (-1.0, 0.0, 1.0)                       |
+| `floor_name`      | varchar | -           | UI display (e.g., "Ground")                                   |
+| `is_default`      | boolean | `false`     | First floor shown in UI (Requires partial unique index)       |
+| `image_url`       | varchar | -           | Map background                                                |
+| `image_width`     | integer | -           | In pixels                                                     |
+| `image_height`    | integer | -           | In pixels                                                     |
+| `offset_x` / `y`  | integer | `0`         | Additive translation correction                               |
+| `scale_x` / `y`   | float   | `1.0`       | Multiplicative correction                                     |
+| `scale_ppm`       | float   | -           | **Pixels Per Meter** (Translates pixels to physical distance) |
+| `gps_calibration` | jsonb   | `null`      | 3-pin affine calibration `{ anchors: { topLeft, ... } }`      |
 
 ### `nodes`
 

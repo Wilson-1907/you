@@ -1,4 +1,5 @@
 from sqlalchemy import String, Boolean, Float, Integer, ForeignKey, Index, CheckConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from typing import Any
 from geoalchemy2 import Geometry
@@ -51,6 +52,13 @@ class Floor(Base):
         Float, 
         nullable=False, 
         comment="Pixels Per Meter. Translates physical reality to UI pixels."
+    )
+
+    # The Geographic Calibration
+    gps_calibration: Mapped[dict | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="3-pin affine calibration { image: {w,h}, anchors: { topLeft, ... } }"
     )
 
     __table_args__ = (
